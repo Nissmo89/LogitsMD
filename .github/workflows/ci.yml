@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Validate example build
+        run: npm run validate
+
+      - name: Check built manifest
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const m = JSON.parse(fs.readFileSync('.build-check/manifest.json', 'utf8'));
+            if (!Array.isArray(m.lessons) || m.lessons.length === 0) throw new Error('manifest has no lessons');
+            if (!m.lessons.every(l => l.rendererVersion)) throw new Error('lesson missing rendererVersion');
+            for (const f of m.files) {
+              if (!fs.existsSync('.build-check/' + f.path)) throw new Error('missing built file: ' + f.path);
+            }
+            console.log('manifest ok:', m.lessons.length, 'lesson(s),', m.files.length, 'file(s)');
+          "

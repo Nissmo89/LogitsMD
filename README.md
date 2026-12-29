@@ -1,0 +1,307 @@
+# logitsmd
+
+Versioned Markdown lesson renderer for Logits.
+
+A lesson is an authored Markdown file (frontmatter + concept/playground/example/practice/further
+blocks). This project validates that Markdown and builds immutable static assets:
+
+```text
+dist/<lesson-id>.html          page shell with embedded Lesson IR JSON
+dist/assets/<renderer>/...     shared CSS, JS, fonts, licenses for each used renderer version
+dist/manifest.json             discovery manifest consumed by Logits
+```
+
+Logits never compiles Markdown or reads raw lesson sources. It downloads a published build
+(`manifest.json` plus built files), verifies sizes/SHA-256, caches files locally, and serves the
+pages. Lesson pages are standalone full-page documents designed to sit inside the Logits frame
+under the host's top header.
+
+## Repository layout
+
+```text
+renderers/
+  registry.json                available versions, default version, unique asset directories
+  1.0/                         frozen renderer snapshot
+    renderer.mjs               parseLesson / buildAssets / renderPage exports
+    parse.mjs                  Markdown -> Lesson IR (validation lives here)
+    runtime.js                 browser runtime + Logits progress bridge
+    theme.css                  design tokens and page styling
+    vendor/                    KGJS build (MIT) shipped with renderer 1.0
+src/
+  registry.mjs                 registry validation + versioned renderer loading
+  build.mjs                    multi-version builder, manifest, release layout
+bin/build.mjs                  CLI entry point
+examples/vector-operations.md  working example lesson
+tests/                         node:test suite
+KEYWORDS.md                    concise authoring reference
+```
+
+## Quick start
+
+Requires Node.js 22+.
+
+```powershell
+npm ci
+npm test
+npm run validate
+```
+
+`npm run validate` builds `examples/` into `.build-check/` without touching `dist/`. To build
+lesson sources from another directory:
+
+```powershell
+node bin/build.mjs --source-dir <path-to-markdown-dir> --out-dir dist
+```
+
+## Renderer versions
+
+Renderer versions let the renderer keep improving without breaking older lessons:
+
+- **Frozen snapshots.** Every version is a complete snapshot under `renderers/<version>/`.
+  Never edit a released version directory in place. To add features, copy it to a new version
+  directory (for example `renderers/2.0/`), make the change there, and add a registry entry.
+- **Unique asset directories.** Each version declares its own `assetDir` under `assets/`
+  (`1.0` uses `assets/v1`). Never reuse or rename an existing assetDir; old lessons keep loading
+  their old assets forever. Future versions can use the next directory, e.g. `assets/v1.1` or
+  `assets/v2`.
+- **Explicit lesson choice.** A lesson selects a renderer with frontmatter:
+
+  ```yaml
+  renderer: "1.0"
+  ```
+
+  The value must be quoted so YAML keeps it as a string. If omitted, the registry `default` is
+  used. A lesson author can pin any registered older version if they prefer its rendering.
+- **Build override.** `--renderer <version>` forces every lesson in a build to use that version
+  (useful for testing an upgrade or a rollback).
+- **Only used assets are emitted.** If all lessons in a build use `2.0`, `assets/v2/` is written
+  and `assets/v1/` is not. If versions are mixed, every used version's assets are emitted.
+
+Renderer version (`renderer`) and lesson `version` are separate:
+
+| Field | Meaning |
+|---|---|
+| `renderer: "1.0"` | Which renderer snapshot compiles/renders the lesson. |
+| `version: 2` | Lesson content/revision integer injected into runtime metadata; bumping it resets learners' saved answers in Logits. |
+
+`renderers/registry.json` is validated on load. Duplicate versions, duplicate asset directories,
+invalid version strings, missing defaults, and unsafe paths fail before any build runs.
+
+### Adding a new renderer version
+
+1. Copy `renderers/1.0/` to `renderers/2.0/` (leave `1.0/` untouched).
+2. Change the new snapshot's parsing, runtime, theme, or vendor files.
+3. Add an entry to `renderers/registry.json` with a new `version`, `directory`, and unique
+   `assetDir` (for example `assets/v2`). Keep the old entry available.
+4. Add tests for the new behavior, run `npm test`, and build with `--renderer 2.0` or a lesson
+   frontmatter `renderer: "2.0"`.
+5. Update `KEYWORDS.md` / docs when the new version accepts new Markdown syntax or metadata.
+   Keep `renderers/1.0/KEYWORDS` behavior documented so older lessons still make sense.
+
+Dependency upgrades can also change old output. Prefer pinning shared package versions or
+adding version-specific dependencies/tests when a dependency change must not alter a frozen
+renderer's output.
+
+## Authoring lessons
+
+See [`KEYWORDS.md`](KEYWORDS.md) for the concise reference and
+[`examples/vector-operations.md`](examples/vector-operations.md) for a full lesson.
+
+Frontmatter fields used by the build and manifest:
+
+| Field | Required | Notes |
+|---|---|---|
+| `id` | Yes | Stable identifier (`^[\w-]+$`); output filename is `<id>.html`. |
+| `title` | Yes | Display title. |
+| `difficulty` | Yes | `easy`, `medium`, `hard`, or another value shown neutrally. |
+| `renderer` | No | Quoted renderer version string, e.g. `"1.0"`. Defaults to registry `default`. |
+| `version` | No | Positive integer lesson revision; defaults to `1`. Injected into runtime metadata. |
+| `summary` | Recommended | Short learner-facing description. |
+| `primary_category` | Recommended | Topic category; defaults to `math`. |
+| `tags`, `skills` | No | YAML list or comma-separated string. |
+| `estimated_minutes` | No | Positive integer; defaults to `5`. |
+| `track` | No | Display grouping/learning track. |
+| `backHref`, `backLabel`, `prereqHref`, `prereqLabel` | No | Optional `http(s)` header links. |
+
+Top-level body blocks must appear in this order: `concept` → `playground` → `example` →
+`practice` (repeatable) → `further`. `concept`, `example`, and `practice` are required.
+Links and images must use `http(s)://` URLs, TeX is validated at build time, and KG expressions
+are allow-listed. All lessons are parsed and validated before anything is written; a build
+error reports the source file and line and leaves the previous output directory untouched.
+
+## Build CLI
+
+```text
+node bin/build.mjs [options]
+
+--source-dir <dir>      Markdown lesson directory (default: examples)
+--out-dir <dir>         Output directory, recreated on build (default: dist)
+--renderer <version>    Override the renderer version for every lesson
+--source-commit <sha>   Record source commit in manifest (default: GITHUB_SHA or local)
+--release <tag>         Record release tag in manifest (default: local)
+--release-base <url>    Also write flat release files under <out-dir>/release/ and point
+                        manifest file URLs at <url>
+--repository <name>     Repository name in manifest (default: basename of project root)
+-h, --help              Show help
+```
+
+Paths given to `--source-dir` / `--out-dir` are resolved relative to this project root unless
+absolute. Relative paths inside the output use `/`; `--release-base` flattens each path by
+replacing every character outside `[A-Za-z0-9._-]` with `__` (for example
+`assets/v1/core.js` → `assets__v1__core.js`) because GitHub Releases requires flat asset names.
+
+`manifest.json` keeps the same schema as the existing Logits lesson feed:
+
+- Top level: `schemaVersion` (`1`), `repository`, `assetType` (`math`), `sourceCommit`,
+  `release`, `generatedAt`, `lessons[]`, `files[]`.
+- `lessons[]`: `id`, `type`, `title`, `summary`, `difficulty`, `primaryCategory`, `tags`,
+  `skills`, `estimatedMinutes`, `version`, `entry`, `size`, `sha256`, `contentHash`, `track`,
+  plus additive `rendererVersion`.
+- `files[]`: `path` (logical cache path), `url` (relative local path or immutable release URL),
+  `size`, `sha256`.
+
+## Programmatic API
+
+```js
+import {buildLessons} from 'logitsmd/build';
+import {loadRegistry, loadRenderer, validateRegistry} from 'logitsmd/registry';
+
+const report = await buildLessons({
+  rootDir: process.cwd(),
+  sourceDir: 'Content/source',
+  outDir: 'dist',
+  renderer: undefined,             // optional global override
+  sourceCommit: 'abc123',
+  release: 'lessons-v1',
+  releaseBase: 'https://github.com/OWNER/REPO/releases/download/lessons-v1'
+});
+
+report.rendererVersions;           // e.g. ['1.0', '2.0'] used by this build
+report.manifest;                   // manifest object written to manifest.json
+```
+
+`rootDir` must contain `renderers/registry.json` and `node_modules` (the project root for this
+repo). Relative `sourceDir` / `outDir` values resolve against `rootDir`.
+
+### Renderer version contract
+
+Every `renderers/<version>/renderer.mjs` must export:
+
+```js
+parseLesson(source)                     // Markdown string -> Lesson IR JSON object
+buildAssets({assetDir, deps})           // Map<relativePath, Buffer|string> for that assetDir
+renderPage(lesson, {assetDir})          // Lesson IR -> complete HTML page string
+```
+
+- `deps.rootDir` points at the project root whose `node_modules` supplies KaTeX/font dependencies.
+- `buildAssets` returns paths relative to `assetDir`; the builder prefixes the registry's
+  `assetDir`. Paths cannot escape the output directory.
+- `renderPage` must reference shared files under `${assetDir}/...`; it receives the IR after the
+  builder injects the normalized lesson `meta.version`.
+- The Lesson IR is plain JSON: `{version: 1, meta, blocks}` where blocks are `concept`,
+  `playground`, `example`, `practice`, `further` objects. Keep the IR contract compatible within
+  a renderer version; if you change the contract, create a new renderer version and assetDir.
+
+## Host bridge and progress
+
+Renderer 1.0's `runtime.js` dispatches `CustomEvent`s on the lesson window, mirrors each event to
+`window.parent` with `postMessage({source: 'logitsmd', type, detail}, '*')`, and keeps no durable
+storage of its own. A host may also inject:
+
+```js
+window.Logits = {
+  getState(meta),        // returns saved state or a Promise of it
+  submit(submission),    // called after "Check answer"
+  reset(meta)            // called after "Reset progress"
+};
+```
+
+When present, adapter calls run in addition to events; returned state is hydrated and errors are
+reported as a `logitserror` event. Logits persists submissions per `(lessonId, practiceId)` and
+restores them when the lesson is reopened. When the lesson is rebuilt with a higher frontmatter
+`version`, the runtime metadata version changes and the host resets saved answers for that lesson.
+
+### Lesson metadata (`logitsinit`)
+
+At boot the runtime emits `logitsinit` (and passes the envelope to `Logits.getState`):
+
+```json
+{
+  "schema": 1,
+  "lesson": {
+    "id": "vector-operations",
+    "title": "Vector Operations",
+    "difficulty": "easy",
+    "track": "Linear Algebra for Machine Learning",
+    "version": 1
+  },
+  "practices": [
+    {"id": "practice-7", "index": 0, "type": "choice"},
+    {"id": "practice-8", "index": 1, "type": "numeric"},
+    {"id": "practice-9", "index": 2, "type": "choice"}
+  ]
+}
+```
+
+Practice IDs come from the optional `id` attribute on `:::practice`; when omitted they fall back
+to `practice-<top-level block index>`. IDs are unique per lesson.
+
+### Saved state (`logitsstate`)
+
+To restore progress, the host dispatches a `logitsstate` event on the page's `window` or posts
+`{type: 'logitsstate', detail: state}` to an embedded iframe. The runtime also accepts
+`{state: ...}` and `Logits.getState(meta)` resolving to state. `lessonVersion` must match the
+current lesson version or the state is ignored as stale.
+
+```json
+{
+  "schema": 1,
+  "lessonId": "vector-operations",
+  "lessonVersion": 1,
+  "revision": 7,
+  "questions": {
+    "practice-7": {"status": "solved", "selected": 0, "attempts": 1},
+    "practice-8": {"status": "attempted", "answer": "5", "attempts": 2},
+    "practice-9": {"status": "seen", "selected": 2, "attempts": 0}
+  }
+}
+```
+
+- `solved` restores the locked green card when the saved answer is still consistent with the key.
+- `attempted` restores the answer and the red "Not quite. Try again." state with **Check answer**
+  enabled.
+- `seen` restores a draft selection/answer in the neutral state.
+- Cards already touched locally before hydration arrives are not overwritten.
+
+### Bridge events
+
+| Event | Direction | `detail` | When |
+|---|---|---|---|
+| `logitsinit` | page → host | lesson metadata envelope above | Page finishes booting |
+| `logitsstate` | host → page | state object above | Host restores saved progress |
+| `logits` | page → host | `{lesson, block, correct, lessonMeta, practiceId, practiceIndex, type, selected, answer, attempt, progress: {solved, total}}` | **Check answer** is pressed (or Enter in a numeric answer); `block` is the 0-based top-level block index; `selected` is a choice index (`null` for numeric) and `answer` is the raw numeric string (`null` for choice) |
+| `logitsreset` | page → host | `{lesson, lessonMeta}` | Learner activates **Reset progress** |
+| `logitserror` | page → host | `{lesson, message}` | `window.Logits` adapter call rejected |
+
+## UI and assets (renderer 1.0)
+
+`renderers/1.0/theme.css` defines zinc surfaces, green success state, Inter for UI/prose, and
+JetBrains Mono for labels/numbers via CSS custom properties. Pages follow the OS
+`prefers-color-scheme`; `class="dark"` / `class="light"` or `data-theme="dark|light"` on `<html>`
+forces a theme. Icons are inline Lucide-style SVG paths in `runtime.js`; nothing is fetched from
+a CDN at runtime.
+
+Lesson header: difficulty pill (tinted for `easy`/`medium`/`hard`), optional track pill, optional
+back/prerequisite links, a **Reset progress** button enabled after interaction, and a completion
+check next to the title when all practice blocks are solved. Practice cards require **Check
+answer** (or Enter for numeric answers) before grading; correct answers lock the card.
+
+Shared assets per version include `core.css`, `core.js`, `graph.css`/`graph.js` (only loaded by
+pages with a playground), KaTeX fonts, Inter and JetBrains Mono variable latin fonts, and license
+files. KGJS is vendored under `renderers/1.0/vendor/` (MIT, built from
+github.com/cmakler/kgjs at `adf925d`) with its `eval(name)` fallback replaced by a palette lookup.
+
+## CI
+
+`.github/workflows/ci.yml` runs on pushes and pull requests to `main`: installs with `npm ci`,
+runs the test suite, runs `npm run validate`, and checks the generated manifest/report.

@@ -1,0 +1,42 @@
+{
+  "name": "logitsmd",
+  "version": "1.0.0",
+  "description": "Versioned Markdown lesson renderer for Logits",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "logitsmd-build": "bin/build.mjs"
+  },
+  "exports": {
+    "./build": "./src/build.mjs",
+    "./registry": "./src/registry.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "renderers",
+    "KEYWORDS.md",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node bin/build.mjs",
+    "validate": "node bin/build.mjs --out-dir .build-check",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "katex": "^0.19.3",
+    "rehype-stringify": "^10.0.1",
+    "remark-directive": "^4.0.0",
+    "remark-frontmatter": "^5.0.0",
+    "remark-math": "^6.0.0",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "unified": "^11.0.5",
+    "yaml": "^2.9.1"
+  }
+}

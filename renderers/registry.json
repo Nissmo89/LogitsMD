@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "default": "1.0",
+  "renderers": [
+    {
+      "version": "1.0",
+      "directory": "1.0",
+      "assetDir": "assets/v1",
+      "status": "stable",
+      "description": "Initial renderer: concept, KGJS playground, worked example, choice and numeric practice, further reading, and the Logits host progress bridge."
+    }
+  ]
+}
