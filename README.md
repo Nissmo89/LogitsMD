@@ -30,7 +30,10 @@ renderers/
 src/
   registry.mjs                 registry validation + versioned renderer loading
   build.mjs                    multi-version builder, manifest, release layout
+  editor.mjs                   local web editor server: test/run API, previews, assets
+  editor/                      editor page (index.html, editor.css, editor.js)
 bin/build.mjs                  CLI entry point
+bin/editor.mjs                 editor CLI entry point
 examples/vector-operations.md  working example lesson
 tests/                         node:test suite
 KEYWORDS.md                    concise authoring reference
@@ -44,6 +47,7 @@ Requires Node.js 22+.
 npm ci
 npm test
 npm run validate
+npm run editor
 ```
 
 `npm run validate` builds `examples/` into `.build-check/` without touching `dist/`. To build
@@ -52,6 +56,49 @@ lesson sources from another directory:
 ```powershell
 node bin/build.mjs --source-dir <path-to-markdown-dir> --out-dir dist
 ```
+
+`npm run editor` starts the local lesson editor described below at `http://127.0.0.1:4173`.
+
+## Web editor
+
+The editor is a two-panel local web app for authoring lessons with the project's own renderer:
+
+- **Markdown** panel — write the lesson source. It starts with `examples/vector-operations.md`
+  and keeps a draft in `localStorage`; **Load example** restores the example lesson.
+- **Preview** panel — the lesson rendered by the selected renderer version, exactly as the
+  build pipeline renders it (KaTeX, KGJS playground, practice cards, and runtime).
+
+Two toolbar buttons gate the workflow:
+
+| Button | What it does |
+|---|---|
+| **Test** (`Ctrl+Enter`) | Runs the builder's validation pipeline on the current Markdown: frontmatter, quoted `renderer` selection, `parseLesson` rules (block order, TeX, http(s) links, KG expressions, practice answers/ids), and lesson `id`. |
+| **Run** (`Ctrl+Shift+Enter`) | Enabled only after **Test** passes for the current text. It tests again on the server, then calls `renderPage()` and loads the rendered lesson into the Preview panel. Editing the source locks **Run** again until the next passing Test. |
+
+Failed tests list every error with its line number; click an error to jump to that line in the
+editor. The gate is enforced server-side too: `POST /api/run` returns `422` and stores no
+preview when the source does not pass validation.
+
+Nothing is written to disk. Rendered previews live in a small in-memory cache served at
+`/preview?token=...`, renderer assets are served from `/assets/...` (built with each renderer's
+`buildAssets()` at startup), and the editor UI is served at `/`.
+
+```powershell
+node bin/editor.mjs [--port 4173] [--host 127.0.0.1] [--renderer 1.0]
+```
+
+Programmatic API:
+
+```js
+import {validateLesson, renderLesson, createEditorServer, startEditorServer} from 'logitsmd/editor';
+
+const test = await validateLesson(source);            // {ok, errors, summary?}
+const run = await renderLesson(source);               // renders only when tests pass
+const editor = await startEditorServer({port: 4173}); // {server, host, port, url}
+```
+
+The editor wraps the renderer snapshots; it never modifies `renderers/<version>/`, and its
+previews are separate from `dist/` builds.
 
 ## Renderer versions
 

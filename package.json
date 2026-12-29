@@ -12,6 +12,7 @@
   },
   "exports": {
     "./build": "./src/build.mjs",
+    "./editor": "./src/editor.mjs",
     "./registry": "./src/registry.mjs"
   },
   "files": [
@@ -23,6 +24,7 @@
   ],
   "scripts": {
     "build": "node bin/build.mjs",
+    "editor": "node bin/editor.mjs",
     "validate": "node bin/build.mjs --out-dir .build-check",
     "test": "node --test"
   },
