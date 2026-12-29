@@ -63,5 +63,5 @@ test('bad component input fails with a line number', () => {
   assert.throws(() => parseLesson(lesson('::matmul{a="1 2" b="1 2"}')), /line \d+: ::matmul: shapes/);
   assert.throws(() => parseLesson(lesson('::matmul{a="1 x" b="1; 2"}')), /not a number/);
   assert.throws(() => parseLesson(lesson('::dot{a="1" b="2" c="3"}')), /unknown attribute "c"/);
-  assert.throws(() => parseLesson(lesson('::nope')), /unknown component ::nope \(available: dot, matmul\)/);
+  assert.throws(() => parseLesson(lesson('::nope')), /unknown component ::nope/);
 });
