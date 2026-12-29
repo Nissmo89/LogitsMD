@@ -36,6 +36,14 @@ you expect to insert or reorder practice blocks later and want saved progress to
 
 A block that contains another block uses one more colon than its child (`::::practice` around `:::hint`).
 
+Renderer `1.1` also has components: a `::name{...}` line in a playground (instead of or beside `kg`),
+concept or example. Attribute values are quoted strings.
+
+| Component | Example |
+|---|---|
+| `matmul`: clickable A x B = C grid, at most 4x4, rows split by `;` | `::matmul{a="1 2 0; 0 1 -1" b="2 0; 1 1; 0 2"}` |
+| `dot`: dot product, one pair at a time, at most 8 numbers | `::dot{a="1 2 3" b="4 -1 2"}` |
+
 `kg` block keys: `params`, `calcs`, `layout`, `colors`, `aspectRatio` (KGJS YAML).
 Expressions use `params.a`, `calcs.b`, numbers, operators and math functions. Quotes, backslashes,
 brackets and underscores are rejected, so write `^` for powers and keep axis titles plain.

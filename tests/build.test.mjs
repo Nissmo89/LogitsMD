@@ -180,7 +180,7 @@ test('validates every lesson before writing and rejects bad renderer selections'
   writeLesson(sourceDir, 'unknown.md', makeLesson({id: 'unknown', renderer: '"9.9"'}));
   await assert.rejects(
     () => buildLessons({rootDir: repoRoot, sourceDir, outDir}),
-    /unknown\.md: frontmatter renderer "9\.9" is not in renderers\/registry\.json \(available: 1\.0\)/
+    /unknown\.md: frontmatter renderer "9\.9" is not in renderers\/registry\.json \(available: 1\.0, 1\.1\)/
   );
   await assert.rejects(
     () => buildLessons({rootDir: repoRoot, sourceDir, outDir, renderer: '9.9'}),

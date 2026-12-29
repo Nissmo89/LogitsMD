@@ -1,0 +1,5 @@
+.dot { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px; font-family: var(--font-mono); color: var(--muted-strong); }
+.dot-pairs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.dot-pair { padding: 6px 12px; border: 1px solid var(--border-hover); border-radius: 8px; transition: background-color .18s; }
+.dot-pair.on { background: light-dark(#dfeafd, #1e3a5f); }
+.dot-total { font-size: 14px; }

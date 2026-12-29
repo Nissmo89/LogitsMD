@@ -8,6 +8,13 @@
       "assetDir": "assets/v1",
       "status": "stable",
       "description": "Initial renderer: concept, KGJS playground, worked example, choice and numeric practice, further reading, and the Logits host progress bridge."
+    },
+    {
+      "version": "1.1",
+      "directory": "1.1",
+      "assetDir": "assets/v1.1",
+      "status": "stable",
+      "description": "1.0 plus the ::matmul matrix multiplication grid."
     }
   ]
 }

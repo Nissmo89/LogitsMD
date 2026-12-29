@@ -27,6 +27,11 @@ renderers/
     runtime.js                 browser runtime + Logits progress bridge
     theme.css                  design tokens and page styling
     vendor/                    KGJS build (MIT) shipped with renderer 1.0
+  1.1/                         1.0 plus plug-in components (assetDir: assets/v1.1)
+    components.mjs             discovers component folders
+    attrs.mjs                  component attribute types + validation
+    components/<name>/         index.mjs (props), client.js (DOM), style.css
+    ...                        parse.mjs / renderer.mjs / runtime.js / theme.css / vendor/
 src/
   registry.mjs                 registry validation + versioned renderer loading
   build.mjs                    multi-version builder, manifest, release layout
@@ -81,7 +86,9 @@ preview when the source does not pass validation.
 
 Nothing is written to disk. Rendered previews live in a small in-memory cache served at
 `/preview?token=...`, renderer assets are served from `/assets/...` (built with each renderer's
-`buildAssets()` at startup), and the editor UI is served at `/`.
+`buildAssets()` at startup, including 1.1 component assets), and the editor UI is served at `/`.
+A lesson using `renderer: "1.1"` previews its `::matmul` / `::dot` components directly in the
+Preview panel.
 
 ```powershell
 node bin/editor.mjs [--port 4173] [--host 127.0.0.1] [--renderer 1.0]
@@ -107,6 +114,10 @@ Renderer versions let the renderer keep improving without breaking older lessons
 - **Frozen snapshots.** Every version is a complete snapshot under `renderers/<version>/`.
   Never edit a released version directory in place. To add features, copy it to a new version
   directory (for example `renderers/2.0/`), make the change there, and add a registry entry.
+  Adding a **new component folder** under `renderers/1.1/components/` is the one additive
+  exception: existing pages only load the components they use, so new folders do not change
+  published output. Changing a published component, attribute type, parser, runtime, theme, or
+  other core file still requires a new renderer version. `renderers/1.0/` is always frozen.
 - **Unique asset directories.** Each version declares its own `assetDir` under `assets/`
   (`1.0` uses `assets/v1`). Never reuse or rename an existing assetDir; old lessons keep loading
   their old assets forever. Future versions can use the next directory, e.g. `assets/v1.1` or
@@ -148,6 +159,41 @@ invalid version strings, missing defaults, and unsafe paths fail before any buil
 Dependency upgrades can also change old output. Prefer pinning shared package versions or
 adding version-specific dependencies/tests when a dependency change must not alter a frozen
 renderer's output.
+
+### Components (renderer 1.1)
+
+Renderer `1.1` adds plug-in UI components. Lesson authoring syntax is in [`KEYWORDS.md`](KEYWORDS.md).
+
+A component is **one folder** under `renderers/1.1/components/<name>/` (`lowercase letters, digits, -`; `readout` is reserved). Adding one needs no edits to the parser, runtime, renderer, registry, or theme:
+
+```text
+renderers/1.1/components/<name>/
+  index.mjs    build time: attrs -> validated plain-JSON props
+  client.js    browser: props -> DOM node (plain script, no import)
+  style.css    styles scoped to .<name> (light-dark(), theme variables)
+```
+
+Flow: `::name{...}` → `attrs` check → `props()` → `lesson.components[i]` plus an empty `<div data-component="i">` placeholder → `window.LogitsComponents[name](props, {h, emit})` fills it. `renderPage()` emits the JS and CSS assets only for components the lesson uses (`assets/<assetDir>/components/<name>.{js,css}`).
+
+`index.mjs` default-exports `{summary, example, attrs, props}`:
+
+```js
+import {vector} from '../../attrs.mjs';
+
+export default {
+  summary: 'One line for the authoring table.',
+  example: '::name{a="1 2 3"}',                 // built by the component tests
+  attrs: {a: vector({max: 8})},                 // string, number, int, vector, matrix
+  props({a}) { return {a}; }                    // cross-checks: throw new Error('...')
+};
+```
+
+- Attribute types live in `renderers/1.1/attrs.mjs`; pass `{default: x}` to make one optional. Add a type there only if none fits.
+- `client.js` registers `window.LogitsComponents.name = (props, {h, emit}) => h(...)`; keep state inside the function so multiple copies on a page stay independent.
+- `style.css` selectors must start with `.<name>`. Use `--surface`, `--text`, `--muted`, `--border-hover`, `--font-mono`, and `light-dark()`.
+- Put all logic that can fail in `props()` so bad lessons fail the build with a line number. Props are plain JSON: never pass HTML or code strings, and set text with `text:`, never `html:`. No network requests, CDN links, or new dependencies.
+
+`tests/renderer-1.1.test.mjs` discovers every component folder automatically (example builds, client registers, CSS is scoped). After adding a component, add a row to the component table in `KEYWORDS.md`, run `npm test`, and check it in `npm run editor` in light, dark, and at 390 px wide. Components shipped in 1.1: `matmul` and `dot`.
 
 ## Authoring lessons
 
