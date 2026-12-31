@@ -1,0 +1,16 @@
+.poll { margin-top: 14px; display: flex; flex-direction: column; align-items: center; font-family: var(--font-mono); }
+.poll-stage { width: 100%; max-width: 656px; }
+.poll-stage svg { display: block; width: 100%; }
+.poll-yes { fill: #3b82f6; }
+.poll-no { fill: light-dark(#d4d4d8, #3f3f46); }
+.poll-unasked { fill: light-dark(#ececef, #27272a); }
+.poll-axis { stroke: light-dark(#d4d4d8, #3f3f46); stroke-width: 1.5; }
+.poll-tick { fill: var(--muted); font-size: 11px; text-anchor: middle; }
+.poll-truth { stroke: light-dark(#a1a1aa, #71717a); stroke-dasharray: 5 4; }
+.poll-dot { fill: #3b82f6; cursor: pointer; outline: none; }
+.poll-dot:hover, .poll-dot:focus-visible { stroke: var(--text); stroke-width: 1.5; }
+.poll-current { fill: #f97316; }
+.poll-status { min-height: 2.8em; margin: 8px 0; font-size: 12px; text-align: center; color: var(--muted); }
+.poll-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 24px; }
+.poll-size { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.poll-size b { min-width: 3ch; color: var(--text); }

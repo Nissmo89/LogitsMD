@@ -32,6 +32,9 @@ renderers/
     attrs.mjs                  component attribute types + validation
     components/<name>/         index.mjs (props), client.js (DOM), style.css
     ...                        parse.mjs / renderer.mjs / runtime.js / theme.css / vendor/
+  1.2/                         1.1 plus timeline animations and poll (assetDir: assets/v1.2)
+    components/poll/           seeded random-poll dot plot with timeline playback
+    ...                        parse.mjs / runtime.js / theme.css add ::animate + timeline helper
 src/
   registry.mjs                 registry validation + versioned renderer loading
   build.mjs                    multi-version builder, manifest, release layout
@@ -39,9 +42,12 @@ src/
   editor/                      editor page (index.html, editor.css, editor.js)
 bin/build.mjs                  CLI entry point
 bin/editor.mjs                 editor CLI entry point
+bin/standalone.mjs             inline a built page into one offline HTML file
 examples/vector-operations.md  working example lesson
+demo/animation-demo.md         renderer 1.2 animation and poll demo lesson
 tests/                         node:test suite
 KEYWORDS.md                    concise authoring reference
+renderer_1.2.md                renderer 1.2 feature and change summary
 ```
 
 ## Quick start
@@ -86,9 +92,9 @@ preview when the source does not pass validation.
 
 Nothing is written to disk. Rendered previews live in a small in-memory cache served at
 `/preview?token=...`, renderer assets are served from `/assets/...` (built with each renderer's
-`buildAssets()` at startup, including 1.1 component assets), and the editor UI is served at `/`.
-A lesson using `renderer: "1.1"` previews its `::matmul` / `::dot` components directly in the
-Preview panel.
+`buildAssets()` at startup, including 1.1 and 1.2 component assets), and the editor UI is served
+at `/`. A lesson using `renderer: "1.1"` or `"1.2"` previews its components and `::animate`
+timelines directly in the Preview panel.
 
 ```powershell
 node bin/editor.mjs [--port 4173] [--host 127.0.0.1] [--renderer 1.0]
@@ -119,9 +125,9 @@ Renderer versions let the renderer keep improving without breaking older lessons
   published output. Changing a published component, attribute type, parser, runtime, theme, or
   other core file still requires a new renderer version. `renderers/1.0/` is always frozen.
 - **Unique asset directories.** Each version declares its own `assetDir` under `assets/`
-  (`1.0` uses `assets/v1`). Never reuse or rename an existing assetDir; old lessons keep loading
-  their old assets forever. Future versions can use the next directory, e.g. `assets/v1.1` or
-  `assets/v2`.
+  (`1.0` uses `assets/v1`, `1.1` uses `assets/v1.1`, and `1.2` uses `assets/v1.2`). Never reuse
+  or rename an existing assetDir; old lessons keep loading their old assets forever. Future
+  versions can use the next directory, e.g. `assets/v1.3` or `assets/v2`.
 - **Explicit lesson choice.** A lesson selects a renderer with frontmatter:
 
   ```yaml
@@ -134,6 +140,9 @@ Renderer versions let the renderer keep improving without breaking older lessons
   (useful for testing an upgrade or a rollback).
 - **Only used assets are emitted.** If all lessons in a build use `2.0`, `assets/v2/` is written
   and `assets/v1/` is not. If versions are mixed, every used version's assets are emitted.
+- **Renderer 1.2** adds timeline animations: `::animate` for KGJS scenes, a shared `timeline()`
+  helper for components, and the `::poll` component. See
+  [`renderer_1.2.md`](renderer_1.2.md) for the full feature and change summary.
 
 Renderer version (`renderer`) and lesson `version` are separate:
 
@@ -160,20 +169,21 @@ Dependency upgrades can also change old output. Prefer pinning shared package ve
 adding version-specific dependencies/tests when a dependency change must not alter a frozen
 renderer's output.
 
-### Components (renderer 1.1)
+### Components (renderer 1.1 and 1.2)
 
-Renderer `1.1` adds plug-in UI components. Lesson authoring syntax is in [`KEYWORDS.md`](KEYWORDS.md).
+Renderer `1.1` adds plug-in UI components; `1.2` keeps them, adds `poll`, and passes a timeline
+helper to components. Lesson authoring syntax is in [`KEYWORDS.md`](KEYWORDS.md).
 
-A component is **one folder** under `renderers/1.1/components/<name>/` (`lowercase letters, digits, -`; `readout` is reserved). Adding one needs no edits to the parser, runtime, renderer, registry, or theme:
+A component is **one folder** under the renderer's `components/<name>/` (`lowercase letters, digits, -`; `readout` and `animate` are reserved). Adding one to a new renderer version needs no edits to its parser, runtime, renderer, registry, or theme:
 
 ```text
-renderers/1.1/components/<name>/
+renderers/1.2/components/<name>/
   index.mjs    build time: attrs -> validated plain-JSON props
   client.js    browser: props -> DOM node (plain script, no import)
   style.css    styles scoped to .<name> (light-dark(), theme variables)
 ```
 
-Flow: `::name{...}` → `attrs` check → `props()` → `lesson.components[i]` plus an empty `<div data-component="i">` placeholder → `window.LogitsComponents[name](props, {h, emit})` fills it. `renderPage()` emits the JS and CSS assets only for components the lesson uses (`assets/<assetDir>/components/<name>.{js,css}`).
+Flow: `::name{...}` → `attrs` check → `props()` → `lesson.components[i]` plus an empty `<div data-component="i">` placeholder → `window.LogitsComponents[name](props, {h, emit, timeline})` fills it (`timeline` is available in 1.2). `renderPage()` emits the JS and CSS assets only for components the lesson uses (`assets/<assetDir>/components/<name>.{js,css}`).
 
 `index.mjs` default-exports `{summary, example, attrs, props}`:
 
@@ -188,17 +198,20 @@ export default {
 };
 ```
 
-- Attribute types live in `renderers/1.1/attrs.mjs`; pass `{default: x}` to make one optional. Add a type there only if none fits.
-- `client.js` registers `window.LogitsComponents.name = (props, {h, emit}) => h(...)`; keep state inside the function so multiple copies on a page stay independent.
+- Attribute types live in the renderer's `attrs.mjs`; pass `{default: x}` to make one optional. Add a type there only if none fits.
+- `client.js` registers `window.LogitsComponents.name = (props, {h, emit, timeline}) => h(...)`; keep state inside the function so multiple copies on a page stay independent.
 - `style.css` selectors must start with `.<name>`. Use `--surface`, `--text`, `--muted`, `--border-hover`, `--font-mono`, and `light-dark()`.
 - Put all logic that can fail in `props()` so bad lessons fail the build with a line number. Props are plain JSON: never pass HTML or code strings, and set text with `text:`, never `html:`. No network requests, CDN links, or new dependencies.
+- For animated components in 1.2, use the `timeline(watch, {duration, draw})` helper (`draw(t)` from 0 to 1) so play/pause, scroll-triggered start, and reduced motion stay consistent.
 
-`tests/renderer-1.1.test.mjs` discovers every component folder automatically (example builds, client registers, CSS is scoped). After adding a component, add a row to the component table in `KEYWORDS.md`, run `npm test`, and check it in `npm run editor` in light, dark, and at 390 px wide. Components shipped in 1.1: `matmul` and `dot`.
+`tests/renderer-1.1.test.mjs` and `tests/renderer-1.2.test.mjs` discover every component folder automatically (example builds, client registers, CSS is scoped). After adding a component, add a row to the component table in `KEYWORDS.md`, run `npm test`, and check it in `npm run editor` in light, dark, and at 390 px wide. Components shipped in 1.1: `dot`, `matmul`, `projection`, and `transform`; 1.2 adds `poll`.
 
 ## Authoring lessons
 
-See [`KEYWORDS.md`](KEYWORDS.md) for the concise reference and
-[`examples/vector-operations.md`](examples/vector-operations.md) for a full lesson.
+See [`KEYWORDS.md`](KEYWORDS.md) for the concise reference,
+[`examples/vector-operations.md`](examples/vector-operations.md) for a full 1.0 lesson, and
+[`demo/animation-demo.md`](demo/animation-demo.md) for a renderer 1.2 lesson using `::animate` and
+`::poll`. [`renderer_1.2.md`](renderer_1.2.md) summarizes everything added in renderer 1.2.
 
 Frontmatter fields used by the build and manifest:
 
@@ -252,6 +265,21 @@ replacing every character outside `[A-Za-z0-9._-]` with `__` (for example
   plus additive `rendererVersion`.
 - `files[]`: `path` (logical cache path), `url` (relative local path or immutable release URL),
   `size`, `sha256`.
+
+### Standalone HTML
+
+`bin/standalone.mjs` turns one built lesson page into a single offline HTML file by inlining its
+stylesheets, scripts, and `.woff2` fonts:
+
+```powershell
+node bin/build.mjs --source-dir demo --out-dir .build-check/demo
+node bin/standalone.mjs .build-check/demo/animation-demo.html .build-check/demo/animation-demo.standalone.html
+```
+
+The standalone file is self-contained and works without the `assets/` directory. It is much
+larger than the normal shared-asset page (about 3.7 MB for the demo versus about 3 KB), so it is
+for offline sharing and demos, not the Logits release feed. Do not commit generated HTML; build it
+into an ignored directory such as `.build-check/` or `dist/`.
 
 ## Programmatic API
 

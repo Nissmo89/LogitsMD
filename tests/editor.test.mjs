@@ -81,7 +81,7 @@ Pick.
   const cases = [
     ['missing frontmatter', 'no frontmatter here', /missing frontmatter/],
     ['unquoted renderer', makeLesson({id: 'x', renderer: '1.0'}), /frontmatter renderer must be a quoted string/],
-    ['unknown renderer', makeLesson({id: 'x', renderer: '"9.9"'}), /frontmatter renderer "9\.9" is not in renderers\/registry\.json \(available: 1\.0, 1\.1\)/],
+    ['unknown renderer', makeLesson({id: 'x', renderer: '"9.9"'}), /frontmatter renderer "9\.9" is not in renderers\/registry\.json \(available: 1\.0, 1\.1, 1\.2\)/],
     ['bad id', makeLesson({id: 'bad id'}), /id may use letters, digits, _ and - only/],
     ['missing required block', '---\nid: broken\ntitle: Broken\ndifficulty: easy\n---\n\n:::concept\nText\n:::\n', /missing :::example/],
     ['bad TeX', badTex, /bad TeX/],
@@ -278,7 +278,7 @@ test('the editor HTTP server serves the UI, tests, and gated previews', async (t
   await t.test('rejects an unknown renderer override', async () => {
     await assert.rejects(
       () => startEditorServer({port: 0, renderer: '9.9'}),
-      /--renderer "9\.9" is not in renderers\/registry\.json \(available: 1\.0, 1\.1\)/
+      /--renderer "9\.9" is not in renderers\/registry\.json \(available: 1\.0, 1\.1, 1\.2\)/
     );
   });
 });

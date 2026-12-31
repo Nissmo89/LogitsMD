@@ -1,0 +1,31 @@
+/* ----- Matrix multiplication grid ---------------------------------------- */
+
+.matmul { container-type: inline-size; font-family: var(--font-mono); color: var(--muted-strong); }
+/* every size below is in em, so the whole grid scales with the card */
+.matmul-row { display: flex; align-items: flex-end; justify-content: center; gap: .65em; font-size: clamp(9px, 3cqi, 18px); }
+.matmul-matrix { margin: 0; display: flex; flex-direction: column; align-items: center; gap: .65em; }
+.matmul-matrix figcaption { font-size: .9em; white-space: nowrap; }
+.matmul-box {
+  display: grid; gap: 0; padding: .4em;
+  border: 1px solid var(--border-hover); border-radius: .6em; background: var(--surface);
+}
+.matmul-cell {
+  min-width: 3.3em; height: 2.5em; display: grid; place-items: center;
+  font: inherit; color: inherit; border: .12em solid transparent; background: transparent;
+  transition: background-color .18s, border-color .18s, transform .18s;
+}
+/* a selected row or column reads as one rounded band */
+.matmul-a .matmul-cell.on { background: light-dark(#dfeafd, #1e3a5f); }
+.matmul-a .matmul-cell.first { border-radius: .45em 0 0 .45em; }
+.matmul-a .matmul-cell.last { border-radius: 0 .45em .45em 0; }
+.matmul-b .matmul-cell.first { border-radius: .45em .45em 0 0; }
+.matmul-b .matmul-cell.last { border-radius: 0 0 .45em .45em; }
+.matmul-b .matmul-cell.on { background: light-dark(#fde9dc, #5a3219); }
+.matmul-c .matmul-box { gap: .25em; }
+button.matmul-cell { border-radius: .45em; background: light-dark(#e9f8f2, #10362a); cursor: pointer; }
+button.matmul-cell:hover { transform: translateY(-1px); border-color: light-dark(#a7e3cc, #1f6b50); }
+button.matmul-cell[aria-pressed="true"] { border-color: #10b981; }
+button.matmul-cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.matmul-op { align-self: center; margin-top: 1.5em; }
+.matmul-sum { margin: 14px 0 0; text-align: center; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .matmul-cell { transition: none; } }

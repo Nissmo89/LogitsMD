@@ -16,7 +16,7 @@ const entry = (version, assetDir, directory = version) => ({
 test('repository registry selects 1.0 with assets/v1', () => {
   const registry = loadRegistry();
   assert.equal(registry.default, '1.0');
-  assert.deepEqual(registry.renderers.map(item => item.version), ['1.0', '1.1']);
+  assert.deepEqual(registry.renderers.map(item => item.version), ['1.0', '1.1', '1.2']);
   assert.equal(registry.renderers[0].assetDir, 'assets/v1');
   assert.equal(registry.renderers[0].directory, '1.0');
 });

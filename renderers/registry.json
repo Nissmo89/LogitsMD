@@ -15,6 +15,13 @@
       "assetDir": "assets/v1.1",
       "status": "stable",
       "description": "1.0 plus the ::matmul matrix multiplication grid."
+    },
+    {
+      "version": "1.2",
+      "directory": "1.2",
+      "assetDir": "assets/v1.2",
+      "status": "stable",
+      "description": "1.1 plus timeline animations: ::animate for kg scenes and a timeline helper for components."
     }
   ]
 }
