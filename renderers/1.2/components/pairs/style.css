@@ -1,0 +1,26 @@
+/* a host can set --logits-primary to its brand color */
+.pairs { --pairs-primary: var(--logits-primary, var(--check-bg)); margin-top: 14px; display: flex; flex-direction: column; align-items: center; font-family: var(--font-mono); }
+.pairs-stage { position: relative; width: 100%; max-width: 688px; cursor: pointer; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
+.pairs-stage:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pairs-stage svg { display: block; width: 100%; }
+.pairs-track { fill: none; stroke: light-dark(#f4f4f5, #27272a); stroke-width: 1; }
+.pairs-arc { fill: none; stroke: light-dark(#d4d4d8, #52525b); stroke-width: 1.8; }
+.pairs-arc.pairs-hovered { stroke: light-dark(#71717a, #a1a1aa); stroke-width: 2.5; }
+.pairs-arc.pairs-selected { stroke: var(--pairs-primary); stroke-width: 3.5; }
+.pairs-middle { fill: light-dark(#e4e4e7, #3f3f46); }
+.pairs-middle.pairs-drawn { fill: light-dark(#a1a1aa, #71717a); }
+.pairs-middle.pairs-hovered { fill: light-dark(#71717a, #a1a1aa); }
+.pairs-middle.pairs-selected { fill: var(--pairs-primary); }
+.pairs-number { fill: var(--muted); font-size: 12px; text-anchor: middle; }
+.pairs-picked { fill: var(--pairs-primary); font-size: 14px; font-weight: 700; }
+.pairs-tip {
+  position: absolute; left: 50%; transform: translate(-50%, calc(-100% - 8px)); pointer-events: none; white-space: nowrap;
+  padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 600;
+  background: var(--pairs-primary); color: var(--surface);
+}
+.pairs-tip[hidden] { display: none; }
+.pairs-status { min-height: 1.6em; margin: 10px 0; font-size: 14px; text-align: center; color: var(--text); }
+.pairs-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 24px; }
+.pairs-size { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.pairs input { accent-color: var(--pairs-primary); }
+.pairs-size b { min-width: 3ch; color: var(--text); }
